@@ -1,0 +1,17 @@
+{
+  "name": "LootVault AI Stylist & Full Look Builder",
+  "short_name": "LootVault AI",
+  "description": "Zero-storage AI Personal Stylist, complete head-to-toe outfit matcher, and curated affiliate storefront.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

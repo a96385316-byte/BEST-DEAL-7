@@ -1,0 +1,6 @@
+{
+  "name": "Best Deals Hub",
+  "description": "A clean, responsive affiliate marketing storefront showcasing curated deals from Amazon, Flipkart, and Meesho with Quick Add, LocalStorage persistence, and single-file HTML export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
