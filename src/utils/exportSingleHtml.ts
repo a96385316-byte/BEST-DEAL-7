@@ -81,7 +81,7 @@ export function generateSingleFileHtml(): string {
         </div>
 
         <div class="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
               <label for="scFace" class="block text-xs font-semibold text-slate-600 mb-1.5">Face Shape</label>
               <select id="scFace" class="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"><option>Oval</option><option>Round</option><option>Square</option><option>Diamond</option></select>
@@ -94,12 +94,6 @@ export function generateSingleFileHtml(): string {
               <label for="scBody" class="block text-xs font-semibold text-slate-600 mb-1.5">Body Type</label>
               <select id="scBody" class="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"><option>Slim</option><option selected>Athletic</option><option>Broad</option></select>
             </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label for="scStyle" class="block text-xs font-semibold text-slate-600 mb-1.5">Occasion / Style</label>
-              <select id="scStyle" class="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"><option value="Traditional">Traditional / Wedding</option><option value="Formal">Formal &amp; Classy</option><option value="Casual" selected>Casual &amp; Streetwear</option><option value="Party">Party / Date Night</option></select>
-            </div>
             <div>
               <label for="scBudget" class="block text-xs font-semibold text-slate-600 mb-1.5">Total Look Budget</label>
               <select id="scBudget" class="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"><option value="1499">Under ₹1,499</option><option value="2999" selected>Under ₹2,999</option><option value="5999">Under ₹5,999</option><option value="none">No Limit</option></select>
@@ -111,7 +105,7 @@ export function generateSingleFileHtml(): string {
           </div>
         </div>
 
-        <div id="lookOutput" class="hidden mt-6 bg-white border border-indigo-200 rounded-2xl p-6 shadow-[0_8px_30px_rgba(15,23,42,0.06)]"></div>
+        <div id="lookOutput" class="hidden mt-6 bg-white border border-indigo-200 rounded-2xl p-6 shadow-[0_8px_30px_rgba(15,23,42,0.06)] scroll-mt-20"></div>
       </div>
     </section>
 
@@ -129,6 +123,40 @@ export function generateSingleFileHtml(): string {
       <div id="emptyState" class="hidden py-16 text-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl text-slate-500 text-sm">No matching products found. Try clearing your filters.</div>
     </section>
   </main>
+
+  <!-- STEP-BY-STEP STYLE PICKER MODAL (opens immediately after photo selection) -->
+  <div id="stylePickerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
+    <div class="w-full max-w-xl bg-white border border-[#E2E8F0] rounded-3xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="modalPhotoPreview" alt="Your photo preview" class="w-11 h-11 rounded-xl object-cover border border-indigo-200 shrink-0" />
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold text-emerald-700">&#128274; In memory only &middot; never saved</p>
+            <h2 class="font-display text-base sm:text-lg font-bold text-[#0F172A] truncate">What kind of look do you want to create?</h2>
+          </div>
+        </div>
+        <button id="closeStylePickerBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-[#0F172A] cursor-pointer shrink-0">Close</button>
+      </div>
+      <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <button type="button" data-pick-style="Traditional" class="text-left p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border-2 border-[#E2E8F0] hover:border-[#4F46E5] transition cursor-pointer">
+          <p class="font-display font-bold text-sm text-[#0F172A]">Traditional / Wedding</p>
+          <p class="text-xs text-slate-500 mt-0.5">Festive kurtas, ethnic &amp; occasion wear</p>
+        </button>
+        <button type="button" data-pick-style="Formal" class="text-left p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border-2 border-[#E2E8F0] hover:border-[#4F46E5] transition cursor-pointer">
+          <p class="font-display font-bold text-sm text-[#0F172A]">Formal &amp; Classy</p>
+          <p class="text-xs text-slate-500 mt-0.5">Crisp shirts, blazers &amp; tailored fits</p>
+        </button>
+        <button type="button" data-pick-style="Casual" class="text-left p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border-2 border-[#E2E8F0] hover:border-[#4F46E5] transition cursor-pointer">
+          <p class="font-display font-bold text-sm text-[#0F172A]">Casual &amp; Streetwear</p>
+          <p class="text-xs text-slate-500 mt-0.5">Relaxed layers, denim &amp; daily sneakers</p>
+        </button>
+        <button type="button" data-pick-style="Party" class="text-left p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border-2 border-[#E2E8F0] hover:border-[#4F46E5] transition cursor-pointer">
+          <p class="font-display font-bold text-sm text-[#0F172A]">Party / Date Night</p>
+          <p class="text-xs text-slate-500 mt-0.5">Sharp evening looks &amp; statement picks</p>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- SAVED WISHLIST MODAL -->
   <div id="wishlistModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
@@ -222,10 +250,12 @@ export function generateSingleFileHtml(): string {
     } catch {}
     let activeStyle = 'All';
     let activeSlot = 'All Items';
+    let selectedStyle = 'Casual';
     let searchQuery = '';
     let photoBase64 = '';
     let photoMime = '';
     let photoObjectUrl = '';
+    let photoReadPromise = null;
 
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     const safeUrl = (u) => { try { const p = new URL(String(u||'').trim()); return (p.protocol==='https:'||p.protocol==='http:') ? p.toString() : '#'; } catch { return '#'; } };
@@ -335,10 +365,12 @@ export function generateSingleFileHtml(): string {
     function clearPhoto() {
       photoBase64 = '';
       photoMime = '';
+      photoReadPromise = null;
       if (photoObjectUrl) { URL.revokeObjectURL(photoObjectUrl); photoObjectUrl = ''; }
-      const prev = document.getElementById('photoPreview');
-      prev.src = '';
+      document.getElementById('photoPreview').src = '';
+      document.getElementById('modalPhotoPreview').src = '';
       document.getElementById('photoPreviewWrap').classList.add('hidden');
+      document.getElementById('stylePickerModal').classList.add('hidden');
       document.getElementById('scanPhotoLabel').textContent = 'Scan Photo';
       document.getElementById('photoInput').value = '';
     }
@@ -348,7 +380,12 @@ export function generateSingleFileHtml(): string {
       document.getElementById('photoInput').click();
     });
 
-    // Photo input (in-memory only)
+    // Clicking preview badge reopens style picker without re-uploading
+    document.getElementById('photoPreview').addEventListener('click', () => {
+      if (photoObjectUrl) document.getElementById('stylePickerModal').classList.remove('hidden');
+    });
+
+    // Photo input (in-memory only) — immediately opens style picker modal
     document.getElementById('photoInput').addEventListener('change', (e) => {
       const f = e.target.files[0];
       if (!f) return;
@@ -356,24 +393,34 @@ export function generateSingleFileHtml(): string {
       photoMime = f.type;
       photoObjectUrl = URL.createObjectURL(f);
       document.getElementById('photoPreview').src = photoObjectUrl;
+      document.getElementById('modalPhotoPreview').src = photoObjectUrl;
       document.getElementById('photoPreviewWrap').classList.remove('hidden');
       document.getElementById('scanPhotoLabel').textContent = 'Change Photo';
-      const r = new FileReader();
-      r.onload = () => { photoBase64 = String(r.result).split(',')[1] || ''; };
-      r.readAsDataURL(f);
+      document.getElementById('stylePickerModal').classList.remove('hidden');
+      photoReadPromise = new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => { photoBase64 = String(r.result).split(',')[1] || ''; resolve(); };
+        r.onerror = () => resolve();
+        r.readAsDataURL(f);
+      });
     });
     document.getElementById('clearPhotoBtn').addEventListener('click', clearPhoto);
+    document.getElementById('closeStylePickerBtn').addEventListener('click', () => {
+      document.getElementById('stylePickerModal').classList.add('hidden');
+    });
 
-    document.getElementById('buildLookBtn').addEventListener('click', async () => {
+    async function runLookAnalysis(styleType) {
+      selectedStyle = styleType;
       const btn = document.getElementById('buildLookBtn');
       const origLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Analyzing...';
 
+      if (photoReadPromise) await photoReadPromise;
+
       const faceShape = document.getElementById('scFace').value;
       const skinTone = document.getElementById('scSkin').value;
       const bodyType = document.getElementById('scBody').value;
-      const styleType = document.getElementById('scStyle').value;
       const bVal = document.getElementById('scBudget').value;
       const maxBudget = bVal === 'none' ? null : Number(bVal);
 
@@ -432,6 +479,19 @@ export function generateSingleFileHtml(): string {
 
       btn.disabled = false;
       btn.textContent = origLabel;
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.querySelectorAll('[data-pick-style]').forEach(card => {
+      card.addEventListener('click', () => {
+        document.getElementById('stylePickerModal').classList.add('hidden');
+        runLookAnalysis(card.dataset.pickStyle);
+      });
+    });
+
+    document.getElementById('buildLookBtn').addEventListener('click', () => {
+      if (photoObjectUrl) document.getElementById('stylePickerModal').classList.remove('hidden');
+      else runLookAnalysis(selectedStyle);
     });
 
     // Saved Looks Modal

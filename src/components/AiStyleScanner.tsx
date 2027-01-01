@@ -1,9 +1,13 @@
 import {
   ArrowRight,
+  Briefcase,
   Camera,
   CheckCircle2,
+  Crown,
+  Flame,
   Loader2,
   ShieldCheck,
+  Shirt,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -30,6 +34,43 @@ interface AiStyleScannerProps {
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
+const STYLE_CARDS: Array<{
+  id: StyleType;
+  title: string;
+  subtitle: string;
+  icon: typeof Sparkles;
+  accent: string;
+}> = [
+  {
+    id: 'Traditional',
+    title: 'Traditional / Wedding',
+    subtitle: 'Festive kurtas, ethnic & occasion wear',
+    icon: Crown,
+    accent: 'bg-amber-50 text-amber-600 border-amber-200',
+  },
+  {
+    id: 'Formal',
+    title: 'Formal & Classy',
+    subtitle: 'Crisp shirts, blazers & tailored fits',
+    icon: Briefcase,
+    accent: 'bg-slate-100 text-slate-700 border-slate-200',
+  },
+  {
+    id: 'Casual',
+    title: 'Casual & Streetwear',
+    subtitle: 'Relaxed layers, denim & daily sneakers',
+    icon: Shirt,
+    accent: 'bg-indigo-50 text-[#4F46E5] border-indigo-200',
+  },
+  {
+    id: 'Party',
+    title: 'Party / Date Night',
+    subtitle: 'Sharp evening looks & statement picks',
+    icon: Flame,
+    accent: 'bg-orange-50 text-[#F97316] border-orange-200',
+  },
+];
+
 export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
   const [faceShape, setFaceShape] = useState<FaceShape>('Oval');
   const [skinTone, setSkinTone] = useState<SkinTone>('Wheatish');
@@ -41,8 +82,11 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [photoMime, setPhotoMime] = useState<string>('');
   const photoBase64Ref = useRef<string>('');
+  const readPromiseRef = useRef<Promise<void> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
 
+  const [isStylePickerOpen, setIsStylePickerOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [analysisSource, setAnalysisSource] = useState<'gemini' | 'local' | null>(null);
@@ -50,7 +94,9 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
 
   const clearPhotoFromMemory = () => {
     photoBase64Ref.current = '';
+    readPromiseRef.current = null;
     setPhotoMime('');
+    setIsStylePickerOpen(false);
     setPreviewUrl((old) => {
       if (old) URL.revokeObjectURL(old);
       return null;
@@ -65,6 +111,15 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
       clearPhotoFromMemory();
     };
   }, []);
+
+  useEffect(() => {
+    if (!isStylePickerOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsStylePickerOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isStylePickerOpen]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     setAnalysisError(null);
@@ -86,21 +141,42 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
     setPhotoMime(file.type);
+    setIsStylePickerOpen(true);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const commaIdx = result.indexOf(',');
-      photoBase64Ref.current = commaIdx >= 0 ? result.slice(commaIdx + 1) : '';
-    };
-    reader.readAsDataURL(file);
+    readPromiseRef.current = new Promise<void>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        const commaIdx = result.indexOf(',');
+        photoBase64Ref.current = commaIdx >= 0 ? result.slice(commaIdx + 1) : '';
+        resolve();
+      };
+      reader.onerror = () => resolve();
+      reader.readAsDataURL(file);
+    });
   };
 
   const selectedBudget = LOOK_BUDGETS.find((b) => b.id === budgetId) || LOOK_BUDGETS[1];
 
-  const handleRunAnalysis = async () => {
+  const scrollToResult = () => {
+    window.setTimeout(() => {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
+
+  const handleRunAnalysis = async (overrideStyle?: StyleType) => {
+    const chosenStyle = overrideStyle ?? styleType;
+    if (overrideStyle) {
+      setStyleType(overrideStyle);
+    }
+
     setAnalysisError(null);
     setIsAnalyzing(true);
+
+    if (readPromiseRef.current) {
+      await readPromiseRef.current;
+    }
+
     const hadPhoto = Boolean(photoBase64Ref.current);
 
     try {
@@ -112,7 +188,7 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
           faceShape,
           skinTone,
           bodyType,
-          styleType,
+          styleType: chosenStyle,
           budgetLabel: selectedBudget.label,
         }),
       });
@@ -121,10 +197,11 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
 
       if (!response.ok || !payload?.result) {
         if (!hadPhoto) {
-          const local = buildLocalStyleAnalysis(faceShape, skinTone, bodyType, styleType);
+          const local = buildLocalStyleAnalysis(faceShape, skinTone, bodyType, chosenStyle);
           setAnalysis(local);
           setAnalysisSource('local');
           onToast('info', 'Built your look using Smart Local Style Matching.');
+          scrollToResult();
           return;
         }
         setAnalysisError(payload?.error || 'Could not analyze photo right now.');
@@ -133,13 +210,15 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
 
       setAnalysis(payload.result as StyleAnalysisResult);
       setAnalysisSource('gemini');
-      onToast('success', 'Your custom full look is ready!');
+      onToast('success', `Your custom ${chosenStyle} look is ready!`);
+      scrollToResult();
     } catch {
       if (!hadPhoto) {
-        const local = buildLocalStyleAnalysis(faceShape, skinTone, bodyType, styleType);
+        const local = buildLocalStyleAnalysis(faceShape, skinTone, bodyType, chosenStyle);
         setAnalysis(local);
         setAnalysisSource('local');
         onToast('info', 'Built your look using Smart Local Style Matching.');
+        scrollToResult();
       } else {
         setAnalysisError('Network error reaching the styling endpoint.');
       }
@@ -151,6 +230,12 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
     }
   };
 
+  const handleSelectStyleFromModal = (chosenStyle: StyleType) => {
+    setStyleType(chosenStyle);
+    setIsStylePickerOpen(false);
+    void handleRunAnalysis(chosenStyle);
+  };
+
   const handleUseManualFallback = () => {
     setAnalysisError(null);
     clearPhotoFromMemory();
@@ -158,11 +243,15 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
     setAnalysis(local);
     setAnalysisSource('local');
     onToast('info', 'Generated instant look with manual profile settings.');
+    scrollToResult();
   };
 
   const lookMatch = analysis
     ? matchFullLookProducts(products, styleType, analysis.bodyType, selectedBudget.maxTotal)
     : null;
+
+  const activeOccasionLabel =
+    OCCASIONS.find((o) => o.id === styleType)?.label || styleType;
 
   return (
     <section
@@ -199,14 +288,21 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
 
             {previewUrl && (
               <div className="inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl bg-white border border-indigo-200 shadow-sm">
-                <img
-                  src={previewUrl}
-                  alt="Selected selfie preview in memory"
-                  className="w-8 h-8 rounded-lg object-cover border border-[#E2E8F0]"
-                />
-                <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
-                  Ready
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsStylePickerOpen(true)}
+                  title="Choose occasion style"
+                  className="inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <img
+                    src={previewUrl}
+                    alt="Selected selfie preview in memory"
+                    className="w-8 h-8 rounded-lg object-cover border border-[#E2E8F0]"
+                  />
+                  <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+                    Choose Style
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={clearPhotoFromMemory}
@@ -287,32 +383,6 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
               </div>
             </div>
 
-            {/* Occasion / Style */}
-            <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-2">
-                Occasion / Style
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {OCCASIONS.map((occ) => {
-                  const active = occ.id === styleType;
-                  return (
-                    <button
-                      key={occ.id}
-                      type="button"
-                      onClick={() => setStyleType(occ.id)}
-                      className={`h-10 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer truncate ${
-                        active
-                          ? 'bg-[#4F46E5] text-white border-[#4F46E5] shadow-sm'
-                          : 'bg-[#F8FAFC] text-slate-700 border-[#E2E8F0] hover:border-indigo-300 hover:text-[#4F46E5]'
-                      }`}
-                    >
-                      {occ.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Total Look Budget */}
             <div>
               <span className="block text-xs font-semibold text-slate-700 mb-2">
@@ -356,7 +426,13 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
               <button
                 type="button"
                 disabled={isAnalyzing}
-                onClick={handleRunAnalysis}
+                onClick={() => {
+                  if (previewUrl) {
+                    setIsStylePickerOpen(true);
+                  } else {
+                    void handleRunAnalysis();
+                  }
+                }}
                 className="h-11 px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors shadow-sm cursor-pointer"
               >
                 {isAnalyzing ? (
@@ -368,21 +444,27 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
                   <>
                     <Sparkles className="w-4 h-4" />
                     <span>
-                      {previewUrl ? 'Scan Photo & Build Full Look' : 'Build My Full Look'}
+                      {previewUrl ? 'Choose Style & Scan Photo' : 'Build My Full Look'}
                     </span>
                   </>
                 )}
               </button>
 
             <span className="text-xs text-slate-500">
-              Matches Topwear, Bottomwear, Watch, Shoes &amp; Accessories
+              {previewUrl
+                ? 'Tap to pick your occasion and generate your look'
+                : 'Or tap Scan Photo above for instant selfie analysis'}
             </span>
           </div>
         </div>
 
         {/* Complete Look Output */}
         {analysis && lookMatch && (
-          <div className="mt-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.08)] space-y-6 animate-modal-reveal">
+          <div
+            ref={resultRef}
+            id="look-result"
+            className="mt-8 scroll-mt-20 bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.08)] space-y-6 animate-modal-reveal"
+          >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
               <div>
                 <p className="text-xs font-semibold text-[#4F46E5] mb-1">
@@ -392,7 +474,7 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
                   · {analysis.faceShape} Face · {analysis.skinTone} Tone · {analysis.bodyType} Fit
                 </p>
                 <h2 className="font-display text-xl font-bold text-[#0F172A]">
-                  Your Custom {styleType} Look
+                  Your Custom {activeOccasionLabel} Look
                 </h2>
                 <p className="text-sm text-slate-600 mt-1 max-w-2xl">{analysis.overallVibe}</p>
               </div>
@@ -506,6 +588,92 @@ export function AiStyleScanner({ products, onToast }: AiStyleScannerProps) {
           </div>
         )}
       </div>
+      {/* Step-by-Step Style Picker Modal (opens right after photo selection) */}
+      {isStylePickerOpen && previewUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+          onClick={() => setIsStylePickerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="style-picker-title"
+        >
+          <div
+            className="w-full max-w-xl bg-white border border-[#E2E8F0] rounded-3xl shadow-2xl overflow-hidden animate-modal-reveal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={previewUrl}
+                  alt="Your uploaded photo preview"
+                  className="w-11 h-11 rounded-xl object-cover border border-indigo-200 shadow-xs shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    In memory only · never saved
+                  </p>
+                  <h2
+                    id="style-picker-title"
+                    className="font-display text-base sm:text-lg font-bold text-[#0F172A] truncate"
+                  >
+                    What kind of look do you want to create?
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsStylePickerOpen(false)}
+                aria-label="Close style picker"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {STYLE_CARDS.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => handleSelectStyleFromModal(card.id)}
+                      className="group text-left p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border-2 border-[#E2E8F0] hover:border-[#4F46E5] shadow-[0_2px_8px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_24px_-10px_rgba(79,70,229,0.28)] transition-all cursor-pointer flex items-start gap-3.5"
+                    >
+                      <span
+                        className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.accent}`}
+                      >
+                        <Icon className="w-5 h-5" strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display font-bold text-sm text-[#0F172A] group-hover:text-[#4F46E5] transition-colors">
+                          {card.title}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5 leading-snug">
+                          {card.subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 pt-3.5 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-slate-500">
+                <span>Budget: <strong className="text-[#0F172A]">{selectedBudget.label}</strong></span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="font-semibold text-[#4F46E5] hover:underline cursor-pointer"
+                >
+                  Change photo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
