@@ -1,22 +1,16 @@
 import { Check, Code2, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  BODY_FITS,
   ITEM_SLOTS,
-  PLATFORMS,
   STYLE_TYPES,
-  type BodyFit,
   type ItemSlot,
   type NewProductInput,
   type Product,
-  type StorePlatform,
   type StyleType,
 } from '../types';
 import {
   formatINR,
-  getDiscountPercent,
   getNextProductCode,
-  normalizeCode,
   sanitizeExternalUrl,
 } from '../utils/formatters';
 
@@ -40,16 +34,11 @@ export function SuperAdminModal({
   const [activeTab, setActiveTab] = useState<'add' | 'manage' | 'ai'>('add');
   const [aiReady, setAiReady] = useState<boolean | null>(null);
 
-  const [code, setCode] = useState('#101');
   const [title, setTitle] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [price, setPrice] = useState('');
-  const [originalPrice, setOriginalPrice] = useState('');
   const [styleType, setStyleType] = useState<StyleType>('Casual');
   const [itemSlot, setItemSlot] = useState<ItemSlot>('Topwear');
-  const [bodyFit, setBodyFit] = useState<BodyFit>('All');
-  const [platform, setPlatform] = useState<StorePlatform>('Myntra');
-  const [highlight, setHighlight] = useState('');
   const [affiliateLink, setAffiliateLink] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,12 +48,11 @@ export function SuperAdminModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setCode(getNextProductCode(products));
     fetch('/api/health')
       .then((r) => r.json())
       .then((data) => setAiReady(Boolean(data?.aiConfigured)))
       .catch(() => setAiReady(false));
-  }, [isOpen, products]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -78,55 +66,52 @@ export function SuperAdminModal({
   if (!isOpen) return null;
 
   const dealNum = Number(price);
-  const mrpNum = Number(originalPrice);
-  const previewDiscount = getDiscountPercent(dealNum, mrpNum);
   const safePreviewImg = sanitizeExternalUrl(imageUrl);
+  const nextCode = getNextProductCode(products);
 
   const handlePublish = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
 
-    const formattedCode = normalizeCode(code);
     const trimmedTitle = title.trim();
-    const trimmedHighlight = highlight.trim();
     const validImg = sanitizeExternalUrl(imageUrl);
     const validAffiliate = sanitizeExternalUrl(affiliateLink);
 
-    if (!formattedCode || !trimmedTitle || !trimmedHighlight) {
-      setFormError('Fill in Code, Title, and 1-line highlight.');
+    if (!trimmedTitle) {
+      setFormError('Please enter a Product Title.');
       return;
     }
     if (!validImg || !validAffiliate) {
       setFormError('Provide valid https:// or http:// URLs for image and affiliate link.');
       return;
     }
-    if (!Number.isFinite(dealNum) || dealNum <= 0 || !Number.isFinite(mrpNum) || mrpNum < dealNum) {
-      setFormError('Original MRP must be greater than or equal to Deal Price.');
+    if (!Number.isFinite(dealNum) || dealNum <= 0) {
+      setFormError('Please enter a valid price greater than 0.');
       return;
     }
+
+    const roundedPrice = Math.round(dealNum);
 
     setIsSubmitting(true);
     try {
       await onPublishProduct({
-        code: formattedCode,
+        code: nextCode,
         title: trimmedTitle,
         image_url: validImg,
-        price: Math.round(dealNum),
-        original_price: Math.round(mrpNum),
+        price: roundedPrice,
+        original_price: roundedPrice,
         category: styleType,
         style_type: styleType,
         item_slot: itemSlot,
-        body_fit: bodyFit,
-        platform,
-        highlight: trimmedHighlight,
+        body_fit: 'All',
+        platform: 'Amazon',
+        highlight: '',
         affiliate_link: validAffiliate,
       });
 
       setTitle('');
       setImageUrl('');
       setPrice('');
-      setOriginalPrice('');
-      setHighlight('');
       setAffiliateLink('');
       setActiveTab('manage');
     } catch (err) {
@@ -227,33 +212,27 @@ export function SuperAdminModal({
         <div className="p-6 overflow-y-auto flex-1">
           {activeTab === 'add' && (
             <form onSubmit={handlePublish} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Code *</label>
-                  <input
-                    required
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="#101"
-                    className="w-full h-10 px-3 text-sm font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#4F46E5] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Title *</label>
-                  <input
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g., Slim Fit Olive Linen Shirt"
-                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                  />
-                </div>
+              <div>
+                <label htmlFor="admin-title" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Product Title *
+                </label>
+                <input
+                  id="admin-title"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Slim Fit Olive Linen Shirt"
+                  className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Image URL *</label>
+                <label htmlFor="admin-img" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Image URL *
+                </label>
                 <div className="flex items-center gap-3">
                   <input
+                    id="admin-img"
                     type="url"
                     required
                     value={imageUrl}
@@ -272,12 +251,13 @@ export function SuperAdminModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Price (₹) *{previewDiscount > 0 ? ` · ${previewDiscount}% OFF` : ''}
+                  <label htmlFor="admin-price" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Price (₹) *
                   </label>
                   <input
+                    id="admin-price"
                     type="number"
                     min="1"
                     step="1"
@@ -288,30 +268,16 @@ export function SuperAdminModal({
                     className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] tabular-nums focus:outline-none focus:bg-white focus:border-[#4F46E5]"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Original MRP (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    value={originalPrice}
-                    onChange={(e) => setOriginalPrice(e.target.value)}
-                    placeholder="1999"
-                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] tabular-nums focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Style Type *</label>
+                  <label htmlFor="admin-style" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Style
+                  </label>
                   <select
+                    id="admin-style"
                     value={styleType}
                     onChange={(e) => setStyleType(e.target.value as StyleType)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:border-[#4F46E5]"
+                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
                   >
                     {STYLE_TYPES.map((s) => (
                       <option key={s} value={s}>
@@ -322,11 +288,14 @@ export function SuperAdminModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Item Slot *</label>
+                  <label htmlFor="admin-slot" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Slot
+                  </label>
                   <select
+                    id="admin-slot"
                     value={itemSlot}
                     onChange={(e) => setItemSlot(e.target.value as ItemSlot)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:border-[#4F46E5]"
+                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
                   >
                     {ITEM_SLOTS.map((slot) => (
                       <option key={slot} value={slot}>
@@ -335,75 +304,35 @@ export function SuperAdminModal({
                     ))}
                   </select>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Body Fit *</label>
-                  <select
-                    value={bodyFit}
-                    onChange={(e) => setBodyFit(e.target.value as BodyFit)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:border-[#4F46E5]"
-                  >
-                    {BODY_FITS.map((fit) => (
-                      <option key={fit} value={fit}>
-                        {fit}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Platform *</label>
-                  <select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value as StorePlatform)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:border-[#4F46E5]"
-                  >
-                    {PLATFORMS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  1-Line Highlight (&ldquo;Why Buy&rdquo;) *
-                </label>
-                <input
-                  required
-                  maxLength={100}
-                  value={highlight}
-                  onChange={(e) => setHighlight(e.target.value)}
-                  placeholder="Breathable fabric, sharp summer silhouette"
-                  className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="admin-link" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Affiliate Link *
                 </label>
                 <input
+                  id="admin-link"
                   type="url"
                   required
                   value={affiliateLink}
                   onChange={(e) => setAffiliateLink(e.target.value)}
-                  placeholder="https://www.myntra.com/..."
+                  placeholder="https://www.amazon.in/..."
                   className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
                 />
               </div>
 
               {formError && <p className="text-xs font-medium text-red-600">{formError}</p>}
 
-              <div className="flex justify-end pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <span className="text-xs text-slate-500">
+                  Auto-code: <span className="font-mono font-semibold text-[#4F46E5]">{nextCode}</span> · Platform: Amazon
+                </span>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="h-11 px-6 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-sm font-semibold shadow-sm cursor-pointer"
                 >
-                  {isSubmitting ? 'Publishing...' : 'Publish Outfit Item'}
+                  {isSubmitting ? 'Publishing...' : 'Publish Item'}
                 </button>
               </div>
             </form>

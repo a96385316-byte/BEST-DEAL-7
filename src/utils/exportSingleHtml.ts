@@ -170,24 +170,18 @@ export function generateSingleFileHtml(): string {
         <button id="closeAdminBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-[#0F172A] cursor-pointer">Close</button>
       </div>
       <form id="addForm" class="space-y-3">
-        <div class="grid grid-cols-3 gap-2.5">
-          <input id="fCode" required placeholder="#101" class="h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm font-mono font-semibold text-[#4F46E5] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-          <input id="fTitle" required placeholder="Product Title" class="col-span-2 h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+        <input id="fTitle" required placeholder="Product Title *" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+        <input id="fImg" type="url" required placeholder="Image URL (https://...) *" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="fPrice" type="number" min="1" step="1" required placeholder="Price ₹ *" class="h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+          <select id="fStyle" class="h-10 px-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option>Traditional</option><option>Formal</option><option selected>Casual</option><option>Party</option></select>
+          <select id="fSlot" class="h-10 px-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option selected>Topwear</option><option>Bottomwear</option><option>Watch</option><option>Shoes</option><option>Accessories</option></select>
         </div>
-        <input id="fImg" type="url" required placeholder="Product Image URL (https://...)" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-        <div class="grid grid-cols-2 gap-2.5">
-          <input id="fPrice" type="number" min="1" required placeholder="Deal Price ₹" class="h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-          <input id="fOrig" type="number" min="1" required placeholder="Original MRP ₹" class="h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+        <input id="fLink" type="url" required placeholder="Affiliate Link URL (https://...) *" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span class="text-xs text-slate-500">Code auto-generated (#101+) &middot; Default platform: Amazon</span>
+          <button type="submit" class="h-10 px-5 rounded-xl bg-[#F97316] hover:bg-orange-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Publish Item</button>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <select id="fStyle" class="h-10 px-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option>Traditional</option><option>Formal</option><option selected>Casual</option><option>Party</option></select>
-          <select id="fSlot" class="h-10 px-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option>Topwear</option><option>Bottomwear</option><option>Watch</option><option>Shoes</option><option>Accessories</option></select>
-          <select id="fFit" class="h-10 px-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option>All</option><option>Slim</option><option>Athletic</option><option>Broad</option></select>
-          <select id="fPlat" class="h-10 px-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#0F172A]"><option>Amazon</option><option>Myntra</option><option>Flipkart</option><option>Meesho</option></select>
-        </div>
-        <input id="fHighlight" required placeholder="1-line Why Buy highlight" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-        <input id="fLink" type="url" required placeholder="Affiliate Link URL (https://...)" class="w-full h-10 px-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-        <button type="submit" class="h-10 px-5 rounded-xl bg-[#F97316] hover:bg-orange-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Publish Item</button>
       </form>
       <div id="manageList" class="space-y-2 pt-4 border-t border-[#E2E8F0]"></div>
     </div>
@@ -474,25 +468,35 @@ export function generateSingleFileHtml(): string {
       }
     };
 
+    function getNextCode() {
+      let maxNum = 100;
+      products.forEach(p => {
+        const m = String(p.code || '').match(/\\d+/);
+        if (m) maxNum = Math.max(maxNum, Number(m[0]));
+      });
+      return '#' + (maxNum + 1);
+    }
+
     document.getElementById('closeAdminBtn').onclick = () => document.getElementById('adminModal').classList.add('hidden');
     document.getElementById('addForm').onsubmit = async (e) => {
       e.preventDefault();
+      const dealPrice = Math.round(Number(document.getElementById('fPrice').value));
       const payload = {
-        code: '#' + document.getElementById('fCode').value.trim().replace(/^#+/,'').toUpperCase(),
+        code: getNextCode(),
         title: document.getElementById('fTitle').value.trim(),
         image_url: safeUrl(document.getElementById('fImg').value),
-        price: Number(document.getElementById('fPrice').value),
-        original_price: Number(document.getElementById('fOrig').value),
+        price: dealPrice,
+        original_price: dealPrice,
         category: document.getElementById('fStyle').value,
         style_type: document.getElementById('fStyle').value,
         item_slot: document.getElementById('fSlot').value,
-        body_fit: document.getElementById('fFit').value,
-        platform: document.getElementById('fPlat').value,
-        highlight: document.getElementById('fHighlight').value.trim(),
+        body_fit: 'All',
+        platform: 'Amazon',
+        highlight: '',
         affiliate_link: safeUrl(document.getElementById('fLink').value)
       };
       const { error } = await db.from('products').insert([payload]);
-      if (error) toast(error.message, true); else { toast('Item published!'); e.target.reset(); fetchProducts(); }
+      if (error) toast(error.message, true); else { toast('Item ' + payload.code + ' published!'); e.target.reset(); fetchProducts(); }
     };
 
     const s1 = document.getElementById('searchInput');
