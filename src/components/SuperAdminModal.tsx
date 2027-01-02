@@ -33,6 +33,7 @@ export function SuperAdminModal({
 
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
+  const [originalPrice, setOriginalPrice] = useState('');
   const [affiliateLink, setAffiliateLink] = useState('');
   const [photoUrls, setPhotoUrls] = useState<string[]>(['', '', '', '', '']);
   const [formError, setFormError] = useState('');
@@ -119,6 +120,11 @@ export function SuperAdminModal({
     }
 
     const roundedPrice = Math.round(dealNum);
+    const parsedMrp = Number(originalPrice);
+    const roundedMrp =
+      originalPrice.trim() && Number.isFinite(parsedMrp) && parsedMrp > roundedPrice
+        ? Math.round(parsedMrp)
+        : roundedPrice;
 
     setIsSubmitting(true);
     try {
@@ -128,7 +134,7 @@ export function SuperAdminModal({
         image_url: mainImg,
         extra_images: extraImages,
         price: roundedPrice,
-        original_price: roundedPrice,
+        original_price: roundedMrp,
         body_fit: 'All',
         platform: detectStorePlatform(validAffiliate),
         highlight: '',
@@ -137,6 +143,7 @@ export function SuperAdminModal({
 
       setTitle('');
       setPrice('');
+      setOriginalPrice('');
       setAffiliateLink('');
       setPhotoUrls(['', '', '', '', '']);
       setActiveTab('manage');
@@ -175,7 +182,7 @@ export function SuperAdminModal({
               Admin Dashboard
             </h2>
             <p className="text-[11px] text-slate-500">
-              Unlocked via Admin PIN · Add or manage catalog items in Supabase
+              Add or manage catalog items in Supabase
             </p>
           </div>
           <button
@@ -195,7 +202,7 @@ export function SuperAdminModal({
               type="button"
               onClick={() => setActiveTab('add')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'add' ? 'bg-[#4F46E5] text-white' : 'bg-[#F8FAFC] text-slate-600 hover:text-[#0F172A]'
+                activeTab === 'add' ? 'bg-[#2874F0] text-white' : 'bg-[#F4F6F8] text-slate-600 hover:text-[#111827]'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -205,7 +212,7 @@ export function SuperAdminModal({
               type="button"
               onClick={() => setActiveTab('manage')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer ${
-                activeTab === 'manage' ? 'bg-[#4F46E5] text-white' : 'bg-[#F8FAFC] text-slate-600 hover:text-[#0F172A]'
+                activeTab === 'manage' ? 'bg-[#2874F0] text-white' : 'bg-[#F4F6F8] text-slate-600 hover:text-[#111827]'
               }`}
             >
               Manage Products ({products.length})
@@ -214,10 +221,10 @@ export function SuperAdminModal({
               type="button"
               onClick={() => setActiveTab('ai')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                activeTab === 'ai' ? 'bg-[#4F46E5] text-white' : 'bg-[#F8FAFC] text-slate-600 hover:text-[#0F172A]'
+                activeTab === 'ai' ? 'bg-[#2874F0] text-white' : 'bg-[#F4F6F8] text-slate-600 hover:text-[#111827]'
               }`}
             >
-              AI Status
+              AI Config
             </button>
           </div>
 
@@ -227,7 +234,7 @@ export function SuperAdminModal({
               onClose();
               onOpenExportHtml();
             }}
-            className="h-8 px-3 rounded-lg bg-[#F8FAFC] hover:bg-indigo-50 border border-[#E2E8F0] text-xs font-semibold text-[#4F46E5] inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-8 px-3 rounded-lg bg-[#F4F6F8] hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-[#2874F0] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Code2 className="w-3.5 h-3.5" />
             Export index.html
@@ -267,10 +274,10 @@ export function SuperAdminModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="admin-price" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Price in ₹ *
+                    Deal Price ₹ *
                   </label>
                   <input
                     id="admin-price"
@@ -281,29 +288,45 @@ export function SuperAdminModal({
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     placeholder="899"
-                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] tabular-nums focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                    className="w-full h-10 px-3 text-sm bg-[#F4F6F8] border border-slate-200 rounded-xl text-[#111827] tabular-nums focus:outline-none focus:bg-white focus:border-[#2874F0]"
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label htmlFor="admin-link" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Affiliate Link *
+                <div>
+                  <label htmlFor="admin-mrp" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Original MRP ₹ (optional)
                   </label>
                   <input
-                    id="admin-link"
-                    type="url"
-                    required
-                    value={affiliateLink}
-                    onChange={(e) => setAffiliateLink(e.target.value)}
-                    placeholder="https://www.amazon.in/..."
-                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                    id="admin-mrp"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={originalPrice}
+                    onChange={(e) => setOriginalPrice(e.target.value)}
+                    placeholder="1999"
+                    className="w-full h-10 px-3 text-sm bg-[#F4F6F8] border border-slate-200 rounded-xl text-[#111827] tabular-nums focus:outline-none focus:bg-white focus:border-[#2874F0]"
                   />
-                  {didAutoTag && (
-                    <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                      Auto-adds <code className="font-mono">?tag={AMAZON_AFFILIATE_TAG}</code> on save.
-                    </p>
-                  )}
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="admin-link" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Affiliate Link *
+                </label>
+                <input
+                  id="admin-link"
+                  type="url"
+                  required
+                  value={affiliateLink}
+                  onChange={(e) => setAffiliateLink(e.target.value)}
+                  placeholder="https://www.amazon.in/..."
+                  className="w-full h-10 px-3 text-sm bg-[#F4F6F8] border border-slate-200 rounded-xl text-[#111827] focus:outline-none focus:bg-white focus:border-[#2874F0]"
+                />
+                {didAutoTag && (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                    Auto-adds <code className="font-mono">tag={AMAZON_AFFILIATE_TAG}</code> on save.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2.5 pt-1">
@@ -360,10 +383,10 @@ export function SuperAdminModal({
                 <button
                   type="button"
                   onClick={handleAddPhotoField}
-                  className="h-9 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-indigo-50 border border-[#E2E8F0] hover:border-indigo-300 text-xs font-semibold text-[#4F46E5] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-[#F4F6F8] hover:bg-blue-50 border border-slate-200 hover:border-[#2874F0]/50 text-xs font-semibold text-[#2874F0] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Add Another Photo
+                  Add More Photo
                 </button>
               </div>
 
@@ -381,11 +404,11 @@ export function SuperAdminModal({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-200">
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-11 px-6 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-sm font-semibold shadow-sm cursor-pointer"
+                  className="h-11 px-6 rounded-xl bg-[#FF3F6C] hover:bg-[#E6335D] disabled:opacity-60 text-white text-sm font-bold shadow-xs cursor-pointer"
                 >
                   {isSubmitting ? 'Publishing...' : 'Publish Product'}
                 </button>
@@ -422,11 +445,16 @@ export function SuperAdminModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <span className="font-mono font-semibold text-[#4F46E5]">{item.code}</span>
+                          <span className="font-mono font-semibold text-[#2874F0]">{item.code}</span>
                           <span>·</span>
-                          <span className="text-[#0F172A] font-semibold tabular-nums">
+                          <span className="text-[#111827] font-semibold tabular-nums">
                             {formatINR(item.price)}
                           </span>
+                          {item.original_price > item.price && (
+                            <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                              {formatINR(item.original_price)}
+                            </span>
+                          )}
                           {getProductImages(item).length > 1 && (
                             <>
                               <span>·</span>
@@ -434,7 +462,7 @@ export function SuperAdminModal({
                             </>
                           )}
                         </div>
-                        <p className="text-sm text-[#0F172A] font-medium truncate">{item.title}</p>
+                        <p className="text-sm text-[#111827] font-medium truncate">{item.title}</p>
                       </div>
 
                       {isConfirm ? (

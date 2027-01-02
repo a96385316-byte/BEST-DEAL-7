@@ -148,7 +148,7 @@ export function ProductGalleryModal({
           </div>
 
           {images.length > 1 && (
-            <div className="p-3 flex items-center gap-2 overflow-x-auto bg-white border-t border-[#E2E8F0]">
+            <div className="p-3 flex items-center gap-2 overflow-x-auto bg-white border-t border-slate-200">
               {images.map((url, idx) => (
                 <button
                   key={`${url}-${idx}`}
@@ -157,8 +157,8 @@ export function ProductGalleryModal({
                   aria-label={`View photo ${idx + 1}`}
                   className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition ${
                     idx === activeIndex
-                      ? 'border-[#4F46E5] shadow-xs'
-                      : 'border-[#E2E8F0] opacity-70 hover:opacity-100'
+                      ? 'border-[#2874F0] shadow-xs'
+                      : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -176,7 +176,7 @@ export function ProductGalleryModal({
         {/* Right: Product Details */}
         <div className="md:w-2/5 p-6 flex flex-col overflow-y-auto">
           <div className="flex items-start justify-between gap-3 mb-4">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-slate-700">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md border border-slate-200 bg-[#F4F6F8] text-[11px] font-semibold text-slate-700">
               {product.platform}
             </span>
             <button
@@ -189,12 +189,12 @@ export function ProductGalleryModal({
             </button>
           </div>
 
-          <h2 id="quick-view-title" className="font-display font-bold text-lg text-[#0F172A] leading-snug mb-3">
+          <h2 id="quick-view-title" className="font-display font-extrabold text-lg text-[#111827] leading-snug mb-3">
             {product.title}
           </h2>
 
           <div className="flex items-baseline flex-wrap gap-2 mb-5">
-            <span className="font-display text-2xl font-extrabold text-[#0F172A] tabular-nums">
+            <span className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
               {formatINR(product.price)}
             </span>
             {product.original_price > product.price && (
@@ -203,14 +203,14 @@ export function ProductGalleryModal({
               </span>
             )}
             {discount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#F97316] text-white text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-[#CC0C39] text-white text-[11px] font-bold">
                 {discount}% OFF
               </span>
             )}
           </div>
 
           {product.highlight && (
-            <p className="text-xs text-slate-600 leading-relaxed mb-5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <p className="text-xs text-slate-600 leading-relaxed mb-5 p-3 rounded-xl bg-[#F4F6F8] border border-slate-200">
               {product.highlight}
             </p>
           )}
@@ -220,9 +220,9 @@ export function ProductGalleryModal({
               href={safeHref}
               target="_blank"
               rel="nofollow sponsored noreferrer"
-              className="w-full h-11 px-4 rounded-xl inline-flex items-center justify-center gap-1.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-semibold shadow-sm transition-colors"
+              className="w-full h-11 px-4 rounded-xl inline-flex items-center justify-center gap-1.5 bg-[#FF3F6C] hover:bg-[#E6335D] text-white text-sm font-bold shadow-xs transition-colors"
             >
-              <span>Buy Now</span>
+              <span>Grab Deal</span>
               <ArrowRight className="w-4 h-4" />
             </a>
             <button
@@ -230,11 +230,11 @@ export function ProductGalleryModal({
               onClick={() => onToggleWishlist(product.id)}
               className={`w-full h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 isSaved
-                  ? 'bg-indigo-50 border-[#4F46E5] text-[#4F46E5]'
-                  : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:border-indigo-300'
+                  ? 'bg-[#FF3F6C]/10 border-[#FF3F6C] text-[#FF3F6C]'
+                  : 'bg-[#F4F6F8] border-slate-200 text-[#111827] hover:border-[#FF3F6C]/50'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#4F46E5]' : ''}`} />
+              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#FF3F6C]' : ''}`} />
               <span>{isSaved ? 'Saved in Wishlist' : 'Save to Wishlist'}</span>
             </button>
           </div>

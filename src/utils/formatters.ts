@@ -63,7 +63,7 @@ export function appendAmazonAffiliateTag(raw: string): string | null {
   try {
     const parsed = new URL(safe);
     const host = parsed.hostname.toLowerCase();
-    const isAmazon = /(^|\.)amazon\./.test(host);
+    const isAmazon = /(^|\.)amazon\./.test(host) || /(^|\.)amzn\.in$/.test(host);
     if (isAmazon && !parsed.searchParams.has('tag')) {
       parsed.searchParams.set('tag', AMAZON_AFFILIATE_TAG);
     }
