@@ -1,16 +1,13 @@
 import { Check, Code2, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import type { NewProductInput, Product } from '../types';
 import {
-  ITEM_SLOTS,
-  STYLE_TYPES,
-  type ItemSlot,
-  type NewProductInput,
-  type Product,
-  type StyleType,
-} from '../types';
-import {
+  AMAZON_AFFILIATE_TAG,
+  appendAmazonAffiliateTag,
+  detectStorePlatform,
   formatINR,
   getNextProductCode,
+  getProductImages,
   sanitizeExternalUrl,
 } from '../utils/formatters';
 
@@ -35,11 +32,9 @@ export function SuperAdminModal({
   const [aiReady, setAiReady] = useState<boolean | null>(null);
 
   const [title, setTitle] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
   const [price, setPrice] = useState('');
-  const [styleType, setStyleType] = useState<StyleType>('Casual');
-  const [itemSlot, setItemSlot] = useState<ItemSlot>('Topwear');
   const [affiliateLink, setAffiliateLink] = useState('');
+  const [photoUrls, setPhotoUrls] = useState<string[]>(['', '', '', '', '']);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -66,28 +61,61 @@ export function SuperAdminModal({
   if (!isOpen) return null;
 
   const dealNum = Number(price);
-  const safePreviewImg = sanitizeExternalUrl(imageUrl);
   const nextCode = getNextProductCode(products);
+  const taggedPreviewLink = appendAmazonAffiliateTag(affiliateLink);
+  const didAutoTag =
+    Boolean(taggedPreviewLink) &&
+    taggedPreviewLink !== sanitizeExternalUrl(affiliateLink);
+
+  const handlePhotoChange = (index: number, value: string) => {
+    setPhotoUrls((prev) => prev.map((url, idx) => (idx === index ? value : url)));
+  };
+
+  const handleAddPhotoField = () => {
+    setPhotoUrls((prev) => [...prev, '']);
+  };
+
+  const handleRemovePhotoField = (index: number) => {
+    setPhotoUrls((prev) => prev.filter((_, idx) => idx !== index));
+  };
 
   const handlePublish = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
 
     const trimmedTitle = title.trim();
-    const validImg = sanitizeExternalUrl(imageUrl);
-    const validAffiliate = sanitizeExternalUrl(affiliateLink);
+    const mainImg = sanitizeExternalUrl(photoUrls[0] || '');
+    const validAffiliate = appendAmazonAffiliateTag(affiliateLink);
 
     if (!trimmedTitle) {
       setFormError('Please enter a Product Title.');
       return;
     }
-    if (!validImg || !validAffiliate) {
-      setFormError('Provide valid https:// or http:// URLs for image and affiliate link.');
-      return;
-    }
     if (!Number.isFinite(dealNum) || dealNum <= 0) {
       setFormError('Please enter a valid price greater than 0.');
       return;
+    }
+    if (!validAffiliate) {
+      setFormError('Please enter a valid https:// or http:// affiliate link.');
+      return;
+    }
+    if (!mainImg) {
+      setFormError('Please enter a valid https:// or http:// URL for Photo 1 (Main).');
+      return;
+    }
+
+    const extraImages: string[] = [];
+    for (let i = 1; i < photoUrls.length; i++) {
+      const raw = (photoUrls[i] || '').trim();
+      if (!raw) continue;
+      const validExtra = sanitizeExternalUrl(raw);
+      if (!validExtra) {
+        setFormError(`Photo ${i + 1} must be a valid https:// or http:// URL.`);
+        return;
+      }
+      if (validExtra !== mainImg && !extraImages.includes(validExtra)) {
+        extraImages.push(validExtra);
+      }
     }
 
     const roundedPrice = Math.round(dealNum);
@@ -97,22 +125,20 @@ export function SuperAdminModal({
       await onPublishProduct({
         code: nextCode,
         title: trimmedTitle,
-        image_url: validImg,
+        image_url: mainImg,
+        extra_images: extraImages,
         price: roundedPrice,
         original_price: roundedPrice,
-        category: styleType,
-        style_type: styleType,
-        item_slot: itemSlot,
         body_fit: 'All',
-        platform: 'Amazon',
+        platform: detectStorePlatform(validAffiliate),
         highlight: '',
         affiliate_link: validAffiliate,
       });
 
       setTitle('');
-      setImageUrl('');
       setPrice('');
       setAffiliateLink('');
+      setPhotoUrls(['', '', '', '', '']);
       setActiveTab('manage');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to add product.');
@@ -173,7 +199,7 @@ export function SuperAdminModal({
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Outfit Item
+              Add Product
             </button>
             <button
               type="button"
@@ -212,49 +238,39 @@ export function SuperAdminModal({
         <div className="p-6 overflow-y-auto flex-1">
           {activeTab === 'add' && (
             <form onSubmit={handlePublish} className="space-y-4">
-              <div>
-                <label htmlFor="admin-title" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Product Title *
-                </label>
-                <input
-                  id="admin-title"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Slim Fit Olive Linen Shirt"
-                  className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="admin-img" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Image URL *
-                </label>
-                <div className="flex items-center gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+                <div className="sm:col-span-1">
+                  <label htmlFor="admin-code" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Reel Code
+                  </label>
                   <input
-                    id="admin-img"
-                    type="url"
-                    required
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://example.com/item.jpg"
-                    className="flex-1 h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                    id="admin-code"
+                    type="text"
+                    readOnly
+                    value={nextCode}
+                    className="w-full h-10 px-3 text-sm font-mono font-semibold text-[#4F46E5] bg-indigo-50/70 border border-indigo-200 rounded-xl cursor-default focus:outline-none"
                   />
-                  {safePreviewImg && (
-                    <img
-                      src={safePreviewImg}
-                      alt="Preview"
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
-                    />
-                  )}
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label htmlFor="admin-title" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Product Title *
+                  </label>
+                  <input
+                    id="admin-title"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., White Chunky Sneakers"
+                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
                   <label htmlFor="admin-price" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Price (₹) *
+                    Price in ₹ *
                   </label>
                   <input
                     id="admin-price"
@@ -269,70 +285,109 @@ export function SuperAdminModal({
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="admin-style" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Style
+                <div className="sm:col-span-2">
+                  <label htmlFor="admin-link" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Affiliate Link *
                   </label>
-                  <select
-                    id="admin-style"
-                    value={styleType}
-                    onChange={(e) => setStyleType(e.target.value as StyleType)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                  >
-                    {STYLE_TYPES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="admin-slot" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Slot
-                  </label>
-                  <select
-                    id="admin-slot"
-                    value={itemSlot}
-                    onChange={(e) => setItemSlot(e.target.value as ItemSlot)}
-                    className="w-full h-10 px-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                  >
-                    {ITEM_SLOTS.map((slot) => (
-                      <option key={slot} value={slot}>
-                        {slot}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    id="admin-link"
+                    type="url"
+                    required
+                    value={affiliateLink}
+                    onChange={(e) => setAffiliateLink(e.target.value)}
+                    placeholder="https://www.amazon.in/..."
+                    className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                  />
+                  {didAutoTag && (
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                      Auto-adds <code className="font-mono">?tag={AMAZON_AFFILIATE_TAG}</code> on save.
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="admin-link" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Affiliate Link *
-                </label>
-                <input
-                  id="admin-link"
-                  type="url"
-                  required
-                  value={affiliateLink}
-                  onChange={(e) => setAffiliateLink(e.target.value)}
-                  placeholder="https://www.amazon.in/..."
-                  className="w-full h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
-                />
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Product Photo URLs
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Photo 1 saved as main image · extras saved in gallery
+                  </span>
+                </div>
+
+                {photoUrls.map((url, idx) => {
+                  const safePreview = sanitizeExternalUrl(url);
+                  const isMain = idx === 0;
+                  return (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <span className="w-24 text-xs font-semibold text-slate-600 shrink-0">
+                        {isMain ? 'Photo 1 (Main) *' : `Photo ${idx + 1}`}
+                      </span>
+                      <input
+                        id={`admin-photo-${idx}`}
+                        type="url"
+                        required={isMain}
+                        value={url}
+                        onChange={(e) => handlePhotoChange(idx, e.target.value)}
+                        placeholder="https://example.com/photo.jpg"
+                        className="flex-1 h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                      />
+                      {safePreview ? (
+                        <img
+                          src={safePreview}
+                          alt={`Photo ${idx + 1} preview`}
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0 bg-[#F8FAFC]"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg border border-dashed border-[#E2E8F0] bg-[#F8FAFC] shrink-0" />
+                      )}
+                      {idx >= 5 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePhotoField(idx)}
+                          aria-label={`Remove photo ${idx + 1}`}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={handleAddPhotoField}
+                  className="h-9 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-indigo-50 border border-[#E2E8F0] hover:border-indigo-300 text-xs font-semibold text-[#4F46E5] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Another Photo
+                </button>
               </div>
 
-              {formError && <p className="text-xs font-medium text-red-600">{formError}</p>}
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 space-y-1">
+                  <p className="font-medium">{formError}</p>
+                  {formError.toLowerCase().includes('extra_images') && (
+                    <p className="text-[11px] text-red-800">
+                      Run in Supabase SQL Editor:{' '}
+                      <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-red-200">
+                        ALTER TABLE products ADD COLUMN extra_images text[] DEFAULT &apos;{'{}'}&apos;;
+                      </code>
+                    </p>
+                  )}
+                </div>
+              )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <span className="text-xs text-slate-500">
-                  Auto-code: <span className="font-mono font-semibold text-[#4F46E5]">{nextCode}</span> · Platform: Amazon
-                </span>
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#E2E8F0]">
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="h-11 px-6 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-sm font-semibold shadow-sm cursor-pointer"
                 >
-                  {isSubmitting ? 'Publishing...' : 'Publish Item'}
+                  {isSubmitting ? 'Publishing...' : 'Publish Product'}
                 </button>
               </div>
             </form>
@@ -369,13 +424,15 @@ export function SuperAdminModal({
                         <div className="flex items-center gap-1.5 text-xs text-slate-500">
                           <span className="font-mono font-semibold text-[#4F46E5]">{item.code}</span>
                           <span>·</span>
-                          <span>{item.item_slot || item.category}</span>
-                          <span>·</span>
-                          <span>{item.style_type || 'Style'}</span>
-                          <span>·</span>
                           <span className="text-[#0F172A] font-semibold tabular-nums">
                             {formatINR(item.price)}
                           </span>
+                          {getProductImages(item).length > 1 && (
+                            <>
+                              <span>·</span>
+                              <span className="tabular-nums">{getProductImages(item).length} photos</span>
+                            </>
+                          )}
                         </div>
                         <p className="text-sm text-[#0F172A] font-medium truncate">{item.title}</p>
                       </div>

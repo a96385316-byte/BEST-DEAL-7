@@ -1,4 +1,4 @@
-import type { Product } from '../types';
+import type { Product, StorePlatform } from '../types';
 
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -53,6 +53,69 @@ export function sanitizeExternalUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+export const AMAZON_AFFILIATE_TAG = 'lootvaultai-21';
+
+export function appendAmazonAffiliateTag(raw: string): string | null {
+  const safe = sanitizeExternalUrl(raw);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    const isAmazon = /(^|\.)amazon\./.test(host);
+    if (isAmazon && !parsed.searchParams.has('tag')) {
+      parsed.searchParams.set('tag', AMAZON_AFFILIATE_TAG);
+    }
+    return parsed.toString();
+  } catch {
+    return safe;
+  }
+}
+
+export function detectStorePlatform(raw: string): StorePlatform {
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    if (host.includes('myntra')) return 'Myntra';
+    if (host.includes('flipkart')) return 'Flipkart';
+    if (host.includes('meesho')) return 'Meesho';
+    return 'Amazon';
+  } catch {
+    return 'Amazon';
+  }
+}
+
+export function getProductImages(product: Product): string[] {
+  const seen = new Set<string>();
+  const urls: string[] = [];
+
+  const pushIfValid = (raw: unknown) => {
+    if (typeof raw !== 'string') return;
+    const valid = sanitizeExternalUrl(raw);
+    if (valid && !seen.has(valid)) {
+      seen.add(valid);
+      urls.push(valid);
+    }
+  };
+
+  pushIfValid(product.image_url);
+
+  if (Array.isArray(product.extra_images)) {
+    for (const img of product.extra_images) {
+      pushIfValid(img);
+    }
+  } else if (typeof product.extra_images === 'string') {
+    try {
+      const parsed = JSON.parse(product.extra_images);
+      if (Array.isArray(parsed)) {
+        for (const img of parsed) pushIfValid(img);
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+
+  return urls;
 }
 
 export function getNextProductCode(products: Product[]): string {

@@ -17,6 +17,7 @@ export interface Product {
   code: string;
   title: string;
   image_url: string;
+  extra_images?: string[] | null;
   price: number;
   original_price: number;
   category?: string;
@@ -32,15 +33,16 @@ export interface NewProductInput {
   code: string;
   title: string;
   image_url: string;
+  extra_images: string[];
   price: number;
   original_price: number;
-  category: string;
+  category?: string;
   platform: StorePlatform;
   highlight: string;
   affiliate_link: string;
-  style_type: StyleType;
-  item_slot: ItemSlot;
-  body_fit: BodyFit;
+  style_type?: StyleType;
+  item_slot?: ItemSlot;
+  body_fit?: BodyFit;
 }
 
 export interface StyleAnalysisResult {

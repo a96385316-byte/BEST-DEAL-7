@@ -12,20 +12,13 @@ import { AdminPinModal } from './components/AdminPinModal';
 import { AiStyleScanner } from './components/AiStyleScanner';
 import { ExportHtmlModal } from './components/ExportHtmlModal';
 import { ProductCard } from './components/ProductCard';
+import { ProductGalleryModal } from './components/ProductGalleryModal';
 import { ProductSkeleton } from './components/ProductSkeleton';
 import { SuperAdminModal } from './components/SuperAdminModal';
 import { ToastContainer } from './components/ToastContainer';
 import { WishlistModal } from './components/WishlistModal';
 import { supabase } from './lib/supabase';
-import {
-  SLOT_FILTERS,
-  STYLE_FILTERS,
-  type FilterSlot,
-  type FilterStyle,
-  type NewProductInput,
-  type Product,
-  type ToastMessage,
-} from './types';
+import type { NewProductInput, Product, ToastMessage } from './types';
 import { matchesProductSearch } from './utils/formatters';
 
 const SAVED_LOOKS_STORAGE_KEY = 'lootvault_saved_looks';
@@ -48,14 +41,16 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const [activeStyle, setActiveStyle] = useState<FilterStyle>('All');
-  const [activeSlot, setActiveSlot] = useState<FilterSlot>('All Items');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isPinOpen, setIsPinOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [galleryState, setGalleryState] = useState<{
+    product: Product;
+    initialIndex: number;
+  } | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(1);
@@ -140,14 +135,8 @@ export default function App() {
   };
 
   const filteredProducts = useMemo(() => {
-    return products.filter((item) => {
-      const itemStyle = item.style_type || item.category || '';
-      const okStyle = activeStyle === 'All' || itemStyle === activeStyle;
-      const okSlot = activeSlot === 'All Items' || item.item_slot === activeSlot;
-      const okSearch = matchesProductSearch(item, searchQuery);
-      return okStyle && okSlot && okSearch;
-    });
-  }, [products, activeStyle, activeSlot, searchQuery]);
+    return products.filter((item) => matchesProductSearch(item, searchQuery));
+  }, [products, searchQuery]);
 
   const savedProducts = useMemo(
     () => products.filter((p) => wishlistIds.has(p.id)),
@@ -155,8 +144,6 @@ export default function App() {
   );
 
   const resetFilters = () => {
-    setActiveStyle('All');
-    setActiveSlot('All Items');
     setSearchQuery('');
   };
 
@@ -173,7 +160,7 @@ export default function App() {
               <Sparkles className="w-5 h-5" strokeWidth={2.2} />
             </span>
             <span className="font-display font-extrabold text-lg uppercase tracking-wider text-[#0F172A]">
-              FITAURA
+              SAKURA
             </span>
           </a>
 
@@ -260,82 +247,30 @@ export default function App() {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
               <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-                Curated Outfit Catalog
+                Curated Catalog
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Filter by occasion style or outfit slot to mix and match your own look.
+              <p className="text-sm text-slate-500 mt-1 tabular-nums">
+                {isLoading ? 'Loading items...' : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'item' : 'items'}`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsExportOpen(true)}
-              className="h-9 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-indigo-50 border border-[#E2E8F0] text-xs font-semibold text-[#4F46E5] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              Export Single-File HTML
-            </button>
-          </div>
-
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 mb-8 space-y-3.5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500 mr-1">Style:</span>
-                {STYLE_FILTERS.map((style) => {
-                  const active = style === activeStyle;
-                  return (
-                    <button
-                      key={style}
-                      type="button"
-                      onClick={() => setActiveStyle(style)}
-                      className={`h-8 px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#4F46E5] text-white border-[#4F46E5] shadow-xs'
-                          : 'bg-white text-slate-700 border-[#E2E8F0] hover:border-indigo-300 hover:text-[#4F46E5]'
-                      }`}
-                    >
-                      {style}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
-                {isLoading ? 'Loading...' : `${filteredProducts.length} Items`}
-              </span>
-            </div>
-
-            <div className="border-t border-[#E2E8F0]" />
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500 mr-1">Item Slot:</span>
-                {SLOT_FILTERS.map((slot) => {
-                  const active = slot === activeSlot;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => setActiveSlot(slot)}
-                      className={`h-8 px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#F97316] text-white border-[#F97316] shadow-xs'
-                          : 'bg-white text-slate-700 border-[#E2E8F0] hover:border-orange-300 hover:text-[#F97316]'
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {(activeStyle !== 'All' || activeSlot !== 'All Items' || searchQuery) && (
+            <div className="flex items-center gap-2">
+              {searchQuery && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-[#F97316] hover:text-[#EA580C] cursor-pointer"
+                  className="h-9 px-3 rounded-xl bg-orange-50 border border-orange-200 text-xs font-semibold text-[#F97316] hover:text-[#EA580C] cursor-pointer"
                 >
-                  Clear Filters
+                  Clear Search
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setIsExportOpen(true)}
+                className="h-9 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-indigo-50 border border-[#E2E8F0] text-xs font-semibold text-[#4F46E5] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Code2 className="w-3.5 h-3.5" />
+                Export Single-File HTML
+              </button>
             </div>
           </div>
 
@@ -389,6 +324,9 @@ export default function App() {
                   product={product}
                   isSaved={wishlistIds.has(product.id)}
                   onToggleWishlist={handleToggleWishlist}
+                  onOpenGallery={(item, initialIndex) =>
+                    setGalleryState({ product: item, initialIndex })
+                  }
                 />
               ))}
             </div>
@@ -399,7 +337,7 @@ export default function App() {
       <footer className="bg-[#F8FAFC] border-t border-[#E2E8F0] mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
-            <span className="font-display font-extrabold text-base uppercase tracking-wider text-[#0F172A]">FITAURA</span>
+            <span className="font-display font-extrabold text-base uppercase tracking-wider text-[#0F172A]">SAKURA</span>
             <nav className="flex flex-wrap items-center gap-5 text-sm text-slate-600">
               <a href="#scanner" className="hover:text-[#4F46E5]">AI Scanner</a>
               <a href="#catalog" className="hover:text-[#4F46E5]">Catalog</a>
@@ -413,7 +351,7 @@ export default function App() {
             </nav>
           </div>
           <div className="pt-6 space-y-2 text-xs text-slate-500 leading-relaxed max-w-4xl">
-            <p>&copy; {new Date().getFullYear()} FITAURA. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} SAKURA. All rights reserved.</p>
           </div>
         </div>
       </footer>
@@ -440,6 +378,13 @@ export default function App() {
         onPublishProduct={handlePublishProduct}
         onDeleteProduct={handleDeleteProduct}
         onOpenExportHtml={() => setIsExportOpen(true)}
+      />
+      <ProductGalleryModal
+        product={galleryState?.product ?? null}
+        initialIndex={galleryState?.initialIndex ?? 0}
+        isSaved={galleryState ? wishlistIds.has(galleryState.product.id) : false}
+        onClose={() => setGalleryState(null)}
+        onToggleWishlist={handleToggleWishlist}
       />
       <ExportHtmlModal
         isOpen={isExportOpen}
