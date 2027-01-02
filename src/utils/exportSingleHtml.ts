@@ -1,7 +1,7 @@
 import { ADMIN_PIN, SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase';
 
 /**
- * Generates a standalone single-file index.html for LootVault AI Personal Stylist
+ * Generates a standalone single-file index.html for FITAURA Personal Stylist
  * styled in the clean white luxury theme using HTML5, Tailwind CSS CDN,
  * Supabase JS SDK CDN, iOS/Android PWA meta tags, and Vanilla JavaScript
  * (zero login required for visitors, PIN-locked Admin Dashboard, zero embedded secret API keys).
@@ -12,11 +12,12 @@ export function generateSingleFileHtml(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="google-site-verification" content="GRdTdqVQrtdTWHR-R7iyZeXIuwphVqajYktu9P63wew" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="LootVault AI" />
-  <title>LootVault AI — Personal Stylist &amp; Full Look Builder</title>
+  <meta name="apple-mobile-web-app-title" content="FITAURA" />
+  <title>FITAURA — Personal Stylist &amp; Full Look Builder</title>
   <meta name="description" content="Zero-storage AI Personal Stylist, complete head-to-toe outfit matcher, and curated affiliate storefront." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,8 +37,8 @@ export function generateSingleFileHtml(): string {
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <a href="#top" class="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
-        <span class="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center font-display font-bold shadow-sm">L</span>
-        <span class="font-display font-bold text-lg text-[#0F172A]">LootVault <span class="text-[#4F46E5]">AI</span></span>
+        <span class="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center font-display font-extrabold shadow-sm">F</span>
+        <span class="font-display font-extrabold text-lg uppercase tracking-wider text-[#0F172A]">FITAURA</span>
       </a>
 
       <div class="flex-1 max-w-md hidden md:block">
@@ -218,7 +219,7 @@ export function generateSingleFileHtml(): string {
   <footer class="bg-[#F8FAFC] border-t border-[#E2E8F0] mt-auto py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-slate-500 space-y-2">
       <p><strong class="text-[#0F172A]">Affiliate Disclosure:</strong> Some links on this site are affiliate links. We may earn a commission on qualifying purchases at no extra cost to you.</p>
-      <p>&copy; <span id="yr"></span> LootVault AI. All rights reserved.</p>
+      <p>&copy; <span id="yr"></span> <span class="font-extrabold uppercase tracking-wider text-[#0F172A]">FITAURA</span>. All rights reserved.</p>
     </div>
   </footer>
 

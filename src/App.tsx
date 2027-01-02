@@ -172,8 +172,8 @@ export default function App() {
             <span className="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Sparkles className="w-5 h-5" strokeWidth={2.2} />
             </span>
-            <span className="font-display font-bold text-lg tracking-tight text-[#0F172A]">
-              LootVault AI
+            <span className="font-display font-extrabold text-lg uppercase tracking-wider text-[#0F172A]">
+              FITAURA
             </span>
           </a>
 
@@ -399,7 +399,7 @@ export default function App() {
       <footer className="bg-[#F8FAFC] border-t border-[#E2E8F0] mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
-            <span className="font-display font-bold text-base text-[#0F172A]">LootVault AI</span>
+            <span className="font-display font-extrabold text-base uppercase tracking-wider text-[#0F172A]">FITAURA</span>
             <nav className="flex flex-wrap items-center gap-5 text-sm text-slate-600">
               <a href="#scanner" className="hover:text-[#4F46E5]">AI Scanner</a>
               <a href="#catalog" className="hover:text-[#4F46E5]">Catalog</a>
@@ -413,10 +413,7 @@ export default function App() {
             </nav>
           </div>
           <div className="pt-6 space-y-2 text-xs text-slate-500 leading-relaxed max-w-4xl">
-            <p>
-              <strong className="text-[#0F172A] font-semibold">Affiliate Disclosure:</strong> Some links on this website are affiliate links. If you purchase through them, we may earn a small commission at no extra cost to you.
-            </p>
-            <p>&copy; {new Date().getFullYear()} LootVault AI. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} FITAURA. All rights reserved.</p>
           </div>
         </div>
       </footer>
